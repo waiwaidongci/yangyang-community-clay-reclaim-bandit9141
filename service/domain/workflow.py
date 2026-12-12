@@ -1,5 +1,5 @@
 """Wire the operator's actions to publication, input, and exposure transactions."""
-from . import dispatch, editions, events, live_sources, strategy
+from . import dispatch, drift, editions, events, live_sources, strategy
 
 
 def configure(db):
@@ -7,6 +7,7 @@ def configure(db):
     live_sources.configure(db)
     dispatch.configure(db)
     events.configure(db)
+    drift.configure(db)
 
 
 def publish(db, data):
@@ -65,6 +66,7 @@ ACTIONS = {
     'read-feedback-summary': lambda db, data: events.summary(db, data, strategy),
     'unresolved-feedback': lambda db, data: events.unresolved(db, data, strategy),
     'sample-outcomes': lambda db, data: events.sample(db, data, strategy),
+    **{name: drift.review for name in drift.ACTION_NAMES},
 }
 if strategy.SHADOW:
     ACTIONS['mirror-search-query'] = lambda db, data: dispatch.mirror(db, data, strategy)

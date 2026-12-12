@@ -100,6 +100,47 @@ SHADOW = False
 ACTIONS = dict(stage='stage-clay-reclaim-bins', publish='activate-reclaim-bins', bind='bind-scale-controller',
                observe='import-clay-weighing', decide='recommend-reclaim-bin', feedback='record-clay-inspection')
 
+# Mass recordings may arrive in whole grams (schemas 1/2, ``*_g`` fields) or in
+# tenths of a gram (schema 3 / ``*_dg`` fields / an explicit deci-gram unit
+# marker).  Everything is normalized to grams before the conservation check and
+# ranking so the same physical readings produce identical conclusions, ranks
+# and selections regardless of the recording unit.
+DECI_GRAM_MARKERS = frozenset({
+    'dg', 'deci', 'decigram', 'decigrams', 'decigramgram',
+    '0.1g', '0.1gram', 'tenthgram', 'tenthsgram', 'tenths_of_a_gram'.replace('_', ''),
+})
+
+
+def _unit_is_deci_gram(data):
+    for key in ('mass_unit', 'weight_unit', 'unit', 'reading_unit', 'scale_unit'):
+        value = data.get(key)
+        if isinstance(value, str):
+            normalized = unicodedata.normalize('NFKC', value).strip().casefold()
+            normalized = ''.join(ch for ch in normalized if not ch.isspace() and ch not in '_-')
+            if normalized in DECI_GRAM_MARKERS:
+                return True
+        elif type(value) in (int, float) and not isinstance(value, bool) and value in (10, 0.1):
+            # Numeric scale markers: readings are expressed in tenths of a gram
+            # (raw count is 10x grams, or the raw-to-gram factor is 0.1).
+            return True
+    return any(isinstance(key, str) and key.endswith('_dg') for key in data)
+
+
+def _deci_to_grams(raw):
+    # Whole-decigram readings that came from whole-gram originals stay integers,
+    # keeping downstream JSON values and scores exactly unit-invariant.
+    if raw % 10 == 0:
+        return raw // 10
+    return raw / 10
+
+
+def _mass_reading(data, gram_key, deci_key, gram_max, minimum, deci_mode):
+    if deci_key in data:
+        raw = integer(data[deci_key], deci_key, minimum, gram_max * 10)
+        return _deci_to_grams(raw)
+    raw = integer(data[gram_key], gram_key, minimum, gram_max * 10 if deci_mode else gram_max)
+    return _deci_to_grams(raw) if deci_mode else raw
+
 
 def option(data):
     return {**key_and_label(data), 'clays': identifiers(data['clays'], 'clays'),
@@ -108,14 +149,25 @@ def option(data):
 
 
 def observation(schema, data):
-    if schema not in (1, 2):
+    if schema not in (1, 2, 3):
         raise ValueError('Unsupported scale controller version')
-    total = integer_field(data, 'gross_g', 60000, 1)
-    empty = integer_field(data, 'tare_g', 40000)
-    waste = integer_field(data, 'rejected_g', 20000) if schema == 2 else 0
+    deci_mode = schema == 3 or _unit_is_deci_gram(data)
+    # Schema 1 carries gross/tare only and derives net; schemas 2/3 carry
+    # explicit net and rejected (impurity) mass.  Schema 3 is the deci-gram
+    # protocol and accepts either ``*_dg`` fields or unit-scaled ``*_g`` ones.
+    total = _mass_reading(data, 'gross_g', 'gross_dg', 60000, 1, deci_mode)
+    empty = _mass_reading(data, 'tare_g', 'tare_dg', 40000, 0, deci_mode)
+    if schema == 1 and not deci_mode:
+        waste = 0
+        net = total - empty
+    else:
+        waste = _mass_reading(data, 'rejected_g', 'rejected_dg', 20000, 0, deci_mode) \
+            if ('rejected_g' in data or 'rejected_dg' in data) else 0
+        net = _mass_reading(data, 'net_g', 'net_dg', 20000, 0, deci_mode) \
+            if ('net_g' in data or 'net_dg' in data) else total - empty
     return {'gross': total, 'tare': empty, 'waste': waste,
-            'net': integer_field(data, 'net_g', 20000) if schema == 2 else total - empty,
-            'trips': integer_field(data, 'route_count', 10000)}
+            'net': net, 'trips': integer_field(data, 'route_count', 10000),
+            'mass_unit': 'dg' if deci_mode else 'g'}
 
 
 def context(data):
@@ -134,9 +186,14 @@ def invariant(row, frame, query):
     return []
 
 
-def select(active, ask, sources, history, bucket):
+def select(active, ask, sources, history, bucket, blocked=None):
     output = []
+    blocked = set(blocked or ())
     for key, row in active['entries'].items():
+        if key in blocked:
+            # The quality-drift review issued a hard stop; the next cart must
+            # never be routed to this bin.
+            continue
         feed = sources[key]
         if row['area'] != ask['segment'] or ask['clay'] not in row['clays'] or invariant(row, feed, ask):
             continue

@@ -43,10 +43,12 @@ service/             业务服务包
   snapshot_report.py  备份完整性、摘要与表行数
   domain/           持久化业务状态、约束和计算
     dispatch.py        Issue reproducible online decisions, manage leases, and gate shadow promotion.
+    drift.py           Per-bin quality-drift review: version/clay/bin attribution and continue/observe/stop verdicts.
     editions.py        Prepare an immutable candidate edition and compare-and-swap its active head.
     events.py          Attribute feedback and report bounded samples by publication epoch.
     live_sources.py    Keep an ordered live feed with quarantined payloads and source binding epochs.
-    strategy.py        Decision inputs, operator previews, and the service-specific policy.
+    quality_drift.py   Compatibility import surface for the drift review.
+    strategy.py        Decision inputs, operator previews, unit-aware mass normalization, and the policy.
     workflow.py        Wire the operator's actions to publication, input, and exposure transactions.
 tests/               领域规则、持久化、HTTP 与 CLI 的回归测试
 fixtures/            演示步骤及可复用业务示例输入

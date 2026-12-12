@@ -1,0 +1,95 @@
+[
+  {
+    "action": "stage-clay-reclaim-bins",
+    "data": {
+      "name": "drift-opening-edition",
+      "baseline": "drift-bin",
+      "ttl": 86400,
+      "budget": 180,
+      "min_sample": 1,
+      "scope_floor": 1,
+      "holdout_bp": 0,
+      "entries": [
+        {
+          "key": "drift-bin",
+          "label": "drift-bin public output",
+          "clays": ["greenware", "grayware"],
+          "area": "west",
+          "capacity_g": 20000,
+          "open_priority": 10
+        },
+        {
+          "key": "safe-bin",
+          "label": "safe-bin public output",
+          "clays": ["greenware"],
+          "area": "west",
+          "capacity_g": 20000,
+          "open_priority": 1
+        }
+      ]
+    },
+    "expect": {"edition": 1, "accepted": 2}
+  },
+  {
+    "action": "activate-reclaim-bins",
+    "data": {"edition": 1, "epoch": 0, "at": 80},
+    "expect": {"edition": 1, "epoch": 1, "changed": true}
+  },
+  {
+    "action": "bind-scale-controller",
+    "data": {"scope": "kiln-west", "key": "drift-bin", "expected_generation": 0, "at": 90},
+    "expect": {"generation": 1, "enabled": true}
+  },
+  {
+    "action": "import-clay-weighing",
+    "data": {
+      "scope": "kiln-west", "key": "drift-bin", "generation": 1, "sequence": 1,
+      "at": 100, "schema": 1,
+      "payload": {"gross_g": 5100, "tare_g": 1500, "route_count": 4}
+    },
+    "expect": {"recorded": "usable"}
+  },
+  {
+    "action": "bind-scale-controller",
+    "data": {"scope": "kiln-west", "key": "safe-bin", "expected_generation": 0, "at": 90},
+    "expect": {"generation": 1}
+  },
+  {
+    "action": "import-clay-weighing",
+    "data": {
+      "scope": "kiln-west", "key": "safe-bin", "generation": 1, "sequence": 1,
+      "at": 100, "schema": 1,
+      "payload": {"gross_g": 5500, "tare_g": 1500, "route_count": 48}
+    },
+    "expect": {"recorded": "usable"}
+  },
+  {"action": "recommend-reclaim-bin", "data": {"scope": "kiln-west", "at": 110, "receipt": "drift-good-0", "kiln_area": "west", "clay_body": "greenware", "weight_g": 800, "max_reject_g": 250}, "expect": {"selected": "drift-bin", "epoch": 1}},
+  {"action": "record-clay-inspection", "data": {"receipt": "drift-good-0", "event": "drift-good-event-0", "at": 111, "received": 112, "label": "batch_accepted"}, "expect": {"recorded": true, "item": "drift-bin"}},
+  {"action": "recommend-reclaim-bin", "data": {"scope": "kiln-west", "at": 112, "receipt": "drift-good-1", "kiln_area": "west", "clay_body": "greenware", "weight_g": 800, "max_reject_g": 250}, "expect": {"selected": "drift-bin"}},
+  {"action": "record-clay-inspection", "data": {"receipt": "drift-good-1", "event": "drift-good-event-1", "at": 113, "received": 114, "label": "batch_accepted"}, "expect": {"recorded": true, "item": "drift-bin"}},
+  {"action": "recommend-reclaim-bin", "data": {"scope": "kiln-west", "at": 114, "receipt": "drift-good-2", "kiln_area": "west", "clay_body": "greenware", "weight_g": 800, "max_reject_g": 250}, "expect": {"selected": "drift-bin"}},
+  {"action": "record-clay-inspection", "data": {"receipt": "drift-good-2", "event": "drift-good-event-2", "at": 115, "received": 116, "label": "batch_accepted"}, "expect": {"recorded": true, "item": "drift-bin"}},
+  {"action": "recommend-reclaim-bin", "data": {"scope": "kiln-west", "at": 116, "receipt": "drift-good-3", "kiln_area": "west", "clay_body": "greenware", "weight_g": 800, "max_reject_g": 250}, "expect": {"selected": "drift-bin"}},
+  {"action": "record-clay-inspection", "data": {"receipt": "drift-good-3", "event": "drift-good-event-3", "at": 117, "received": 118, "label": "batch_accepted"}, "expect": {"recorded": true, "item": "drift-bin"}},
+  {"action": "recommend-reclaim-bin", "data": {"scope": "kiln-west", "at": 118, "receipt": "drift-good-4", "kiln_area": "west", "clay_body": "greenware", "weight_g": 800, "max_reject_g": 250}, "expect": {"selected": "drift-bin"}},
+  {"action": "record-clay-inspection", "data": {"receipt": "drift-good-4", "event": "drift-good-event-4", "at": 119, "received": 120, "label": "batch_accepted"}, "expect": {"recorded": true, "item": "drift-bin"}},
+  {"action": "recommend-reclaim-bin", "data": {"scope": "kiln-west", "at": 120, "receipt": "drift-good-5", "kiln_area": "west", "clay_body": "greenware", "weight_g": 800, "max_reject_g": 250}, "expect": {"selected": "drift-bin"}},
+  {"action": "record-clay-inspection", "data": {"receipt": "drift-good-5", "event": "drift-good-event-5", "at": 121, "received": 122, "label": "batch_accepted"}, "expect": {"recorded": true, "item": "drift-bin"}},
+  {"action": "recommend-reclaim-bin", "data": {"scope": "kiln-west", "at": 130, "receipt": "drift-bad-0", "kiln_area": "west", "clay_body": "greenware", "weight_g": 800, "max_reject_g": 250}, "expect": {"selected": "drift-bin"}},
+  {"action": "record-clay-inspection", "data": {"receipt": "drift-bad-0", "event": "drift-bad-event-0", "at": 131, "received": 132, "label": "foreign_matter"}, "expect": {"recorded": true, "item": "drift-bin"}},
+  {"action": "recommend-reclaim-bin", "data": {"scope": "kiln-west", "at": 132, "receipt": "drift-bad-1", "kiln_area": "west", "clay_body": "greenware", "weight_g": 800, "max_reject_g": 250}, "expect": {"selected": "drift-bin"}},
+  {"action": "record-clay-inspection", "data": {"receipt": "drift-bad-1", "event": "drift-bad-event-1", "at": 133, "received": 134, "label": "foreign_matter"}, "expect": {"recorded": true, "item": "drift-bin"}},
+  {"action": "recommend-reclaim-bin", "data": {"scope": "kiln-west", "at": 134, "receipt": "drift-bad-2", "kiln_area": "west", "clay_body": "greenware", "weight_g": 800, "max_reject_g": 250}, "expect": {"selected": "drift-bin"}},
+  {"action": "record-clay-inspection", "data": {"receipt": "drift-bad-2", "event": "drift-bad-event-2", "at": 135, "received": 136, "label": "foreign_matter"}, "expect": {"recorded": true, "item": "drift-bin"}},
+  {
+    "action": "quality-drift-review",
+    "data": {"scope": "kiln-west", "at": 200},
+    "expect": {
+      "rule_version": "quality-drift-v1",
+      "epoch": 1,
+      "stopped": ["drift-bin"],
+      "verdicts": {"drift-bin": "stop", "safe-bin": "continue"}
+    }
+  },
+  {"action": "recommend-reclaim-bin", "data": {"scope": "kiln-west", "at": 200, "receipt": "drift-next-cart", "kiln_area": "west", "clay_body": "greenware", "weight_g": 800, "max_reject_g": 250}, "expect": {"selected": "safe-bin", "drift_stopped": ["drift-bin"]}}
+]

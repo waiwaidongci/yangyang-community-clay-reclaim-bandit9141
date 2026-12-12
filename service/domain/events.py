@@ -97,7 +97,7 @@ def sample(db, data, policy):
 
 def timeline(db, data):
     receipt = identifier(data['receipt'], 'receipt')
-    item = db.execute('''SELECT r.receipt,r.epoch,r.segment,r.item,r.at AS exposed_at,
+    item = db.execute('''SELECT r.receipt,r.epoch,r.segment,r.clay,r.item,r.at AS exposed_at,
         o.event,o.label,o.at AS outcome_at,o.received
         FROM dispatch_receipt r LEFT JOIN outcome o ON r.receipt=o.receipt WHERE r.receipt=?''', (receipt,)).fetchone()
     if item is None:

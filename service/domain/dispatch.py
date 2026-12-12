@@ -3,15 +3,20 @@ from hashlib import blake2s
 import json
 from ..codec import encode, payload_hash
 from ..errors import ServiceError
-from . import editions, events, live_sources
+from . import drift, editions, events, live_sources
 
 
 def configure(db):
     db.execute('''CREATE TABLE IF NOT EXISTS dispatch_receipt(
         seq INTEGER PRIMARY KEY, receipt TEXT NOT NULL UNIQUE, scope TEXT NOT NULL,
-        segment TEXT NOT NULL, epoch INTEGER NOT NULL REFERENCES transition(epoch),
+        segment TEXT NOT NULL, clay TEXT, epoch INTEGER NOT NULL REFERENCES transition(epoch),
         at INTEGER NOT NULL, item TEXT, request_hash TEXT NOT NULL, result TEXT NOT NULL
     )''')
+    # Databases created before clay-body attribution keep the kiln-area segment
+    # only; add the clay column in place so older receipts stay queryable.
+    receipt_columns = {row['name'] for row in db.execute('PRAGMA table_info(dispatch_receipt)')}
+    if 'clay' not in receipt_columns:
+        db.execute('ALTER TABLE dispatch_receipt ADD COLUMN clay TEXT')
     db.execute('''CREATE TABLE IF NOT EXISTS traffic_lease(
         subject TEXT NOT NULL, family TEXT NOT NULL, scope TEXT NOT NULL,
         started INTEGER NOT NULL, expiry INTEGER NOT NULL,
@@ -29,11 +34,20 @@ def evaluate(db, request, active, policy):
     for key in active['entries']:
         candidate_status[key] = live_sources.view(db, request['scope'], key, request['at'], active['ttl'])
     history = events.current(db, request['scope'], active['epoch'], request['at'])
+    # The drift review is computed from the same as-of clock and publication
+    # epoch.  Its stop set is a hard routing gate; the full report (version,
+    # per-clay evidence and verdicts) is frozen into the recommendation receipt
+    # below so later late arrivals can never rewrite the issued conclusion.
+    drift_report = drift.evaluate_review(db, request['scope'], request['at'],
+                                          active=active,
+                                          exclude_receipt=request['receipt'])
+    blocked = drift.stopped_keys(drift_report)
     digest = blake2s(f"{active['edition']}:{policy.assignment_key(request)}".encode(), digest_size=8).digest()
     bucket = int.from_bytes(digest, 'big') % 10_000
-    ranked = policy.select(active, request['input'], candidate_status, history, bucket)
+    ranked = policy.select(active, request['input'], candidate_status, history, bucket, blocked=blocked)
     return {'edition': active['edition'], 'epoch': active['epoch'], 'bucket': bucket,
             'selected': ranked[0]['key'] if ranked else None, 'results': ranked,
+            'quality_drift': drift_report, 'drift_stopped': sorted(blocked),
             'sources': {key: {k: v for k, v in state.items() if k != 'values'}
                         for key, state in candidate_status.items()}}
 
@@ -75,9 +89,10 @@ def run(db, data, policy):
             raise ServiceError(409, 'receipt_invalidated', 'Live decision changed since this receipt was issued')
         return {**output, 'reused': True}
     lease(db, request, output, active, policy)
-    db.execute('''INSERT INTO dispatch_receipt(receipt,scope,segment,epoch,at,item,request_hash,result)
-        VALUES(?,?,?,?,?,?,?,?)''', (receipt, request['scope'], policy.segment(request['input']), active['epoch'],
-                                    request['at'], output['selected'], signature, encode(output)))
+    db.execute('''INSERT INTO dispatch_receipt(receipt,scope,segment,clay,epoch,at,item,request_hash,result)
+        VALUES(?,?,?,?,?,?,?,?,?)''', (receipt, request['scope'], policy.segment(request['input']),
+                                        request['input']['clay'], active['epoch'],
+                                        request['at'], output['selected'], signature, encode(output)))
     return {**output, 'reused': False}
 
 
