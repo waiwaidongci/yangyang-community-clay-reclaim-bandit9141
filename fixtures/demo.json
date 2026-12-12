@@ -1,0 +1,302 @@
+[
+  {
+    "action": "stage-clay-reclaim-bins",
+    "data": {
+      "name": "opening-edition",
+      "baseline": "coarse-bin",
+      "ttl": 90,
+      "budget": 175,
+      "min_sample": 1,
+      "scope_floor": 1,
+      "holdout_bp": 10000,
+      "entries": [
+        {
+          "key": "coarse-bin",
+          "label": "coarse-bin public output",
+          "clays": [
+            "stoneware"
+          ],
+          "area": "west",
+          "capacity_g": 9000,
+          "open_priority": 1
+        },
+        {
+          "key": "trial-bin",
+          "label": "trial-bin public output",
+          "clays": [
+            "stoneware",
+            "grayware"
+          ],
+          "area": "west",
+          "capacity_g": 14000,
+          "open_priority": 25
+        },
+        {
+          "key": "partial-row"
+        }
+      ]
+    },
+    "expect": {
+      "edition": 1,
+      "accepted": 2
+    }
+  },
+  {
+    "action": "activate-reclaim-bins",
+    "data": {
+      "edition": 1,
+      "epoch": 0,
+      "at": 80
+    },
+    "expect": {
+      "edition": 1,
+      "epoch": 1
+    }
+  },
+  {
+    "action": "bind-scale-controller",
+    "data": {
+      "scope": "kiln-west",
+      "key": "coarse-bin",
+      "expected_generation": 0,
+      "at": 90
+    },
+    "expect": {
+      "generation": 1
+    }
+  },
+  {
+    "action": "import-clay-weighing",
+    "data": {
+      "scope": "kiln-west",
+      "key": "coarse-bin",
+      "generation": 1,
+      "sequence": 1,
+      "schema": 1,
+      "at": 100,
+      "payload": {
+        "gross_g": 5500,
+        "tare_g": 1500,
+        "route_count": 48
+      }
+    },
+    "expect": {
+      "recorded": "usable"
+    }
+  },
+  {
+    "action": "bind-scale-controller",
+    "data": {
+      "scope": "kiln-west",
+      "key": "trial-bin",
+      "expected_generation": 0,
+      "at": 90
+    },
+    "expect": {
+      "generation": 1
+    }
+  },
+  {
+    "action": "import-clay-weighing",
+    "data": {
+      "scope": "kiln-west",
+      "key": "trial-bin",
+      "generation": 1,
+      "sequence": 1,
+      "schema": 2,
+      "at": 100,
+      "payload": {
+        "gross_g": 5800,
+        "tare_g": 1400,
+        "net_g": 4200,
+        "rejected_g": 200,
+        "route_count": 4
+      }
+    },
+    "expect": {
+      "recorded": "usable"
+    }
+  },
+  {
+    "action": "recommend-reclaim-bin",
+    "data": {
+      "scope": "kiln-west",
+      "at": 110,
+      "receipt": "result-1",
+      "kiln_area": "west",
+      "clay_body": "stoneware",
+      "weight_g": 800,
+      "max_reject_g": 250
+    },
+    "expect": {
+      "selected": "trial-bin",
+      "epoch": 1
+    }
+  },
+  {
+    "action": "record-clay-inspection",
+    "data": {
+      "receipt": "result-1",
+      "event": "feedback-1",
+      "at": 112,
+      "received": 113,
+      "label": "batch_accepted"
+    },
+    "expect": {
+      "recorded": true,
+      "item": "trial-bin"
+    }
+  },
+  {
+    "action": "import-clay-weighing",
+    "data": {
+      "scope": "kiln-west",
+      "key": "trial-bin",
+      "generation": 1,
+      "sequence": 2,
+      "schema": 2,
+      "at": 120,
+      "payload": {
+        "gross_g": 5800,
+        "tare_g": 1400,
+        "net_g": 4270,
+        "rejected_g": 200,
+        "route_count": 4
+      }
+    },
+    "expect": {
+      "recorded": "usable"
+    }
+  },
+  {
+    "action": "diagnose-current-inputs",
+    "data": {
+      "scope": "kiln-west",
+      "at": 121,
+      "receipt": "degraded",
+      "kiln_area": "west",
+      "clay_body": "stoneware",
+      "weight_g": 800,
+      "max_reject_g": 250
+    },
+    "expect": {
+      "violations": 1,
+      "findings": [
+        {
+          "key": "trial-bin",
+          "causes": [
+            "tared_clay_mass_balance"
+          ],
+          "generation": 1,
+          "sequence": 2,
+          "state": "fresh",
+          "observed_at": 120
+        }
+      ]
+    }
+  },
+  {
+    "action": "recommend-reclaim-bin",
+    "data": {
+      "scope": "kiln-west",
+      "at": 121,
+      "receipt": "degraded",
+      "kiln_area": "west",
+      "clay_body": "stoneware",
+      "weight_g": 800,
+      "max_reject_g": 250
+    },
+    "expect": {
+      "selected": "coarse-bin"
+    }
+  },
+  {
+    "action": "compare-receipt-inputs",
+    "data": {
+      "receipt": "result-1",
+      "at": 121
+    },
+    "expect": {
+      "repeatable_inputs": false
+    }
+  },
+  {
+    "action": "import-clay-weighing",
+    "data": {
+      "scope": "kiln-west",
+      "key": "trial-bin",
+      "generation": 1,
+      "sequence": 3,
+      "schema": 2,
+      "at": 122,
+      "payload": {
+        "gross_g": 5800,
+        "tare_g": 1400,
+        "net_g": 4200,
+        "rejected_g": 200,
+        "route_count": 4
+      }
+    },
+    "expect": {
+      "recorded": "usable"
+    }
+  },
+  {
+    "action": "diagnose-current-inputs",
+    "data": {
+      "scope": "kiln-west",
+      "at": 123,
+      "receipt": "recovered",
+      "kiln_area": "west",
+      "clay_body": "stoneware",
+      "weight_g": 800,
+      "max_reject_g": 250
+    },
+    "expect": {
+      "violations": 0,
+      "findings": []
+    }
+  },
+  {
+    "action": "recommend-reclaim-bin",
+    "data": {
+      "scope": "kiln-west",
+      "at": 123,
+      "receipt": "recovered",
+      "kiln_area": "west",
+      "clay_body": "stoneware",
+      "weight_g": 800,
+      "max_reject_g": 250
+    },
+    "expect": {
+      "selected": "trial-bin"
+    }
+  },
+  {
+    "action": "import-clay-weighing",
+    "data": {
+      "scope": "kiln-west",
+      "key": "trial-bin",
+      "generation": 1,
+      "sequence": 4,
+      "schema": 2,
+      "at": 121,
+      "payload": {
+        "gross_g": 5800,
+        "tare_g": 1400,
+        "net_g": 4200,
+        "rejected_g": 200,
+        "route_count": 4
+      }
+    },
+    "error": 409
+  },
+  {
+    "action": "sample-outcomes",
+    "data": {
+      "scope": "kiln-west",
+      "epoch": 1,
+      "at": 129
+    }
+  }
+]

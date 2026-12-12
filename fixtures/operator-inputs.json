@@ -1,0 +1,80 @@
+{
+  "edition": {
+    "name": "opening-edition",
+    "baseline": "coarse-bin",
+    "ttl": 90,
+    "budget": 175,
+    "min_sample": 1,
+    "scope_floor": 1,
+    "holdout_bp": 10000,
+    "entries": [
+      {
+        "key": "coarse-bin",
+        "label": "coarse-bin public output",
+        "clays": [
+          "stoneware"
+        ],
+        "area": "west",
+        "capacity_g": 9000,
+        "open_priority": 1
+      },
+      {
+        "key": "trial-bin",
+        "label": "trial-bin public output",
+        "clays": [
+          "stoneware",
+          "grayware"
+        ],
+        "area": "west",
+        "capacity_g": 14000,
+        "open_priority": 25
+      },
+      {
+        "key": "partial-row"
+      }
+    ]
+  },
+  "observations": [
+    {
+      "scope": "kiln-west",
+      "key": "coarse-bin",
+      "generation": 1,
+      "sequence": 1,
+      "schema": 1,
+      "at": 100,
+      "payload": {
+        "gross_g": 5500,
+        "tare_g": 1500,
+        "route_count": 48
+      }
+    },
+    {
+      "scope": "kiln-west",
+      "key": "trial-bin",
+      "generation": 1,
+      "sequence": 1,
+      "schema": 2,
+      "at": 100,
+      "payload": {
+        "gross_g": 5800,
+        "tare_g": 1400,
+        "net_g": 4200,
+        "rejected_g": 200,
+        "route_count": 4
+      }
+    }
+  ],
+  "request": {
+    "scope": "kiln-west",
+    "at": 110,
+    "receipt": "result-1",
+    "kiln_area": "west",
+    "clay_body": "stoneware",
+    "weight_g": 800,
+    "max_reject_g": 250
+  },
+  "disagreement": {
+    "net_g": 4270
+  },
+  "expected_cause": "tared_clay_mass_balance"
+}

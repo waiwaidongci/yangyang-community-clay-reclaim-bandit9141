@@ -1,0 +1,145 @@
+@base = http://127.0.0.1:20015
+
+GET {{base}}/health
+
+###
+
+GET {{base}}/v1/actions
+
+###
+
+# 1. Expected HTTP 200
+POST {{base}}/v1/actions/stage-clay-reclaim-bins
+Content-Type: application/json
+
+{
+  "name": "opening-edition",
+  "baseline": "coarse-bin",
+  "ttl": 90,
+  "budget": 175,
+  "min_sample": 1,
+  "scope_floor": 1,
+  "holdout_bp": 10000,
+  "entries": [
+    {
+      "key": "coarse-bin",
+      "label": "coarse-bin public output",
+      "clays": [
+        "stoneware"
+      ],
+      "area": "west",
+      "capacity_g": 9000,
+      "open_priority": 1
+    },
+    {
+      "key": "trial-bin",
+      "label": "trial-bin public output",
+      "clays": [
+        "stoneware",
+        "grayware"
+      ],
+      "area": "west",
+      "capacity_g": 14000,
+      "open_priority": 25
+    },
+    {
+      "key": "partial-row"
+    }
+  ]
+}
+
+###
+
+# 2. Expected HTTP 200
+POST {{base}}/v1/actions/activate-reclaim-bins
+Content-Type: application/json
+
+{
+  "edition": 1,
+  "epoch": 0,
+  "at": 80
+}
+
+###
+
+# 3. Expected HTTP 200
+POST {{base}}/v1/actions/bind-scale-controller
+Content-Type: application/json
+
+{
+  "scope": "kiln-west",
+  "key": "coarse-bin",
+  "expected_generation": 0,
+  "at": 90
+}
+
+###
+
+# 4. Expected HTTP 200
+POST {{base}}/v1/actions/import-clay-weighing
+Content-Type: application/json
+
+{
+  "scope": "kiln-west",
+  "key": "coarse-bin",
+  "generation": 1,
+  "sequence": 1,
+  "schema": 1,
+  "at": 100,
+  "payload": {
+    "gross_g": 5500,
+    "tare_g": 1500,
+    "route_count": 48
+  }
+}
+
+###
+
+# 5. Expected HTTP 200
+POST {{base}}/v1/actions/bind-scale-controller
+Content-Type: application/json
+
+{
+  "scope": "kiln-west",
+  "key": "trial-bin",
+  "expected_generation": 0,
+  "at": 90
+}
+
+###
+
+# 6. Expected HTTP 200
+POST {{base}}/v1/actions/import-clay-weighing
+Content-Type: application/json
+
+{
+  "scope": "kiln-west",
+  "key": "trial-bin",
+  "generation": 1,
+  "sequence": 1,
+  "schema": 2,
+  "at": 100,
+  "payload": {
+    "gross_g": 5800,
+    "tare_g": 1400,
+    "net_g": 4200,
+    "rejected_g": 200,
+    "route_count": 4
+  }
+}
+
+###
+
+# 7. Expected HTTP 200
+POST {{base}}/v1/actions/recommend-reclaim-bin
+Content-Type: application/json
+
+{
+  "scope": "kiln-west",
+  "at": 110,
+  "receipt": "result-1",
+  "kiln_area": "west",
+  "clay_body": "stoneware",
+  "weight_g": 800,
+  "max_reject_g": 250
+}
