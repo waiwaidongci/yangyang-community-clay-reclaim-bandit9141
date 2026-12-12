@@ -202,7 +202,7 @@ def select(active, ask, sources, history, bucket, blocked=None):
         counts = history.get(key, {}).get('all', {})
         failures = counts.get('foreign_matter', 0)
         good = counts.get('batch_accepted', 0)
-        if free < ask['weight'] or value['waste'] > ask['travel'] or failures and failures >= good:
+        if free < ask['weight'] or value['waste'] > ask['travel']:
             continue
         quality = (good + 3) / (good + failures + 4)
         explore = row['priority'] / sqrt(1 + value['trips'] + good + failures) if bucket < active['settings']['holdout_bp'] else 0

@@ -350,6 +350,29 @@ class VerdictRuleTests(DriftTestCase):
         self.assertEqual(self.decide('mix-next-g', 'greenware', 300)['selected'], 'mix-bin')
         self.assertEqual(self.decide('mix-next-y', 'grayware', 300)['selected'], 'mix-bin')
 
+    def test_equal_aggregate_returns_do_not_override_continue_verdict(self):
+        bins = [bin_spec('ratio-bin', clays=('greenware',)),
+                bin_spec('east-bin', clays=('greenware',), area='east')]
+        self.stage_publish(edition_data(bins=bins))
+        self.bind_frame('ratio-bin', {'gross_g': 5800, 'tare_g': 1400, 'net_g': 4200,
+                                      'rejected_g': 200, 'route_count': 4}, schema=2)
+        labels = [strategy.LABELS[1], strategy.LABELS[0]] * 6
+        for index, _ in enumerate(labels):
+            at = 100 + index
+            self.assertEqual(self.decide(f'ratio-{index}', 'greenware', at)['selected'],
+                             'ratio-bin')
+        for index, label in enumerate(labels):
+            at = 100 + index
+            self.inspect(f'ratio-{index}', f'ratio-event-{index}', label, at)
+
+        report = self.review(at=200)
+        row = self.bin_report(report, 'ratio-bin')
+        self.assertEqual(row['verdict'], 'continue')
+        self.assertEqual((row['current_rule']['batch_accepted'],
+                          row['current_rule']['foreign_matter']), (6, 6))
+        self.assertEqual(self.decide('ratio-next', 'greenware', 200)['selected'],
+                         'ratio-bin')
+
     def test_small_sample_clay_is_not_drowned_by_large_other_clay_history(self):
         # One isolated return in a rare clay next to twenty clean green slips:
         # the rare cell must still appear and raise an observe signal.
